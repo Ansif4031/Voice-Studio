@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Studio · Voice library</title>
+<script type="module" src="/src/main.js">
+</script>
+</head>
+<body>
+<header></header>
+<main class="wrap" id="voices-page">
+<div class="hero">
+<h1>Voice library</h1>
+<p>Explore American English voices for your scripts.</p>
+<button id="open-upload" class="primary"><i data-lucide="file-up"></i>Upload voice</button>
+<dialog id="voice-import" aria-labelledby="import-title">
+  <form>
+    <h2 id="import-title">Upload voice</h2>
+    <p>Choose a Kokoro pack (.pt or .bin) or a clean 3–30 second recording (.wav or .mp3). Maximum 12 MB.</p>
+    <label for="voice-file">Voice file</label>
+    <input type="file" name="file" id="voice-file" accept=".wav,.mp3,.pt,.bin" required>
+    <label for="voice-name">Voice name</label>
+    <input id="voice-name" name="name" maxlength="40" required placeholder="e.g. Narrator">
+    <label for="gender">Voice type</label>
+    <select id="gender" name="gender"><option>Female</option><option>Male</option></select>
+    <p>For recordings, this selects the base speaker. OpenVoice approximates the recorded voice. Only the voice profile is saved locally.</p>
+    <label class="consent"><input type="checkbox" name="permission" required>I own this voice or have permission to use it.</label>
+    <p role="status"></p>
+    <footer><button type="button">Cancel</button><button class="primary" type="submit">Import voice</button></footer>
+  </form>
+</dialog>
+</div>
+<section>
+<div class="bar">
+<h2>All voices</h2>
+<small id="count"></small>
+</div>
+<form class="voice-filters" role="search" action="./voices.html">
+  <label><i data-lucide="search" aria-hidden="true"></i>
+    <input type="search" name="q" aria-label="Search voices" placeholder="Search voices" maxlength="60">
+  </label>
+  <select name="gender" aria-label="Voice gender">
+    <option value="">All genders</option>
+    <option>Female</option>
+    <option>Male</option>
+  </select>
+  <select name="source" aria-label="Source">
+    <option value="">All sources</option>
+    <option value="builtin">Built-in</option>
+    <option value="reference">Recordings</option>
+    <option value="pack">Packs</option>
+  </select>
+  <select name="sort" aria-label="Sort voices">
+    <option value="">Default order</option>
+    <option value="asc">Name A–Z</option>
+    <option value="desc">Name Z–A</option>
+  </select>
+  <button type="submit" class="primary">Filter</button>
+  <a href="./voices.html">Reset</a>
+</form>
+<div id="results"></div>
+<nav aria-label="Pagination" class="pager"></nav>
+</section>
+<p class="note" role="status"></p>
+</main>
+</body>
+</html>

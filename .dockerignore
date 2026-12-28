@@ -1,0 +1,15 @@
+# Exclude every directory by default, including local data and virtual environments.
+**
+!backend/**/*.py
+!backend/requirements.txt
+!voice-engine/*.py
+!voice-engine/requirements.txt
+!voice-engine/openvoice/*.py
+!voice-engine/openvoice/LICENSE
+!voice-engine/openvoice/README.md
+!web/package.json
+!web/package-lock.json
+!web/*.html
+!web/vite.config.js
+!web/src/*.js
+!web/src/*.css

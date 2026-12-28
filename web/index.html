@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Studio · Text to speech</title>
+<script type="module" src="/src/main.js">
+</script>
+</head>
+<body>
+<header></header>
+<main class="wrap" id="studio">
+<div class="hero">
+<h1>Text to speech</h1>
+<p>Turn your script into natural-sounding speech.</p>
+<svg viewBox="0 0 840 120" aria-hidden="true" fill="none" stroke="url(#ink)" stroke-width=".9">
+<defs>
+<linearGradient id="ink">
+<stop stop-color="#906bff" stop-opacity="0"/>
+<stop offset=".48" stop-color="#865aff"/>
+<stop offset=".83" stop-color="#6caaff"/>
+<stop offset="1" stop-color="#90beff" stop-opacity="0"/>
+</linearGradient>
+</defs>
+<path d="M0 60 C160 60 175 135 300 60 S450 10 550 60 S700 130 840 50"/>
+<path d="M0 60 C160 60 175 132 300 60 S450 15 550 60 S700 125 840 50"/>
+<path d="M0 60 C160 60 175 129 300 60 S450 20 550 60 S700 120 840 50"/>
+<path d="M0 60 C160 60 175 126 300 60 S450 25 550 60 S700 115 840 50"/>
+<path d="M0 60 C160 60 175 123 300 60 S450 30 550 60 S700 110 840 50"/>
+<path d="M0 60 C160 60 175 120 300 60 S450 35 550 60 S700 105 840 50"/>
+<path d="M0 60 C160 60 175 117 300 60 S450 40 550 60 S700 100 840 50"/>
+<path d="M0 60 C160 60 175 114 300 60 S450 45 550 60 S700 95 840 50"/>
+<path d="M0 60 C160 60 175 111 300 60 S450 50 550 60 S700 90 840 50"/>
+<path d="M0 60 C160 60 175 108 300 60 S450 55 550 60 S700 85 840 50"/>
+<path d="M0 60 C160 60 175 105 300 60 S450 60 550 60 S700 80 840 50"/>
+<path d="M0 60 C160 60 175 102 300 60 S450 65 550 60 S700 75 840 50"/>
+<path d="M0 60 C160 60 175 99 300 60 S450 70 550 60 S700 70 840 50"/>
+<path d="M0 60 C160 60 175 96 300 60 S450 75 550 60 S700 65 840 50"/>
+<path d="M0 60 C160 60 175 93 300 60 S450 80 550 60 S700 60 840 50"/>
+<path d="M0 60 C160 60 175 90 300 60 S450 85 550 60 S700 55 840 50"/>
+<path d="M0 60 C160 60 175 87 300 60 S450 90 550 60 S700 50 840 50"/>
+<path d="M0 60 C160 60 175 84 300 60 S450 95 550 60 S700 45 840 50"/>
+<path d="M0 60 C160 60 175 81 300 60 S450 100 550 60 S700 40 840 50"/>
+<path d="M0 60 C160 60 175 78 300 60 S450 105 550 60 S700 35 840 50"/>
+<path d="M0 60 C160 60 175 75 300 60 S450 110 550 60 S700 30 840 50"/>
+<path d="M0 60 C160 60 175 72 300 60 S450 115 550 60 S700 25 840 50"/>
+<path d="M0 60 C160 60 175 69 300 60 S450 120 550 60 S700 20 840 50"/>
+<path d="M0 60 C160 60 175 66 300 60 S450 125 550 60 S700 15 840 50"/>
+<path d="M0 60 C160 60 175 63 300 60 S450 130 550 60 S700 10 840 50"/>
+<path d="M0 60 C160 60 175 60 300 60 S450 135 550 60 S700 5 840 50"/>
+</svg>
+</div>
+<div class="grid">
+<section class="editor">
+<div class="bar">
+<h2>
+<i data-lucide="file-text" aria-hidden="true">
+</i>
+<label for="script">Script</label>
+</h2>
+<div class="actions">
+<button>
+<i data-lucide="file-up" aria-hidden="true">
+</i>Upload script</button>
+<em>
+</em>
+<button aria-label="Clear text" title="Clear text">
+<i data-lucide="trash-2" aria-hidden="true">
+</i>
+</button>
+</div>
+</div>
+<textarea id="script" maxlength="10000" placeholder="Type your script here…"></textarea>
+<div class="stats">134 characters <span>·</span> <i data-lucide="clock-3" aria-hidden="true">
+</i> ~10 sec</div>
+<div class="destination">
+<label for="project"><i data-lucide="folder"></i>Project</label>
+<select id="project" required></select>
+<button type="button" class="new-project"><i data-lucide="plus"></i>New project</button>
+</div>
+<footer>
+<button class="outline">
+<i data-lucide="pause" aria-hidden="true">
+</i>Insert pause</button>
+<button class="primary">
+<i data-lucide="audio-lines" aria-hidden="true">
+</i>Generate speech</button>
+</footer>
+</section>
+<section class="settings">
+<div class="bar">
+<h2>
+<i data-lucide="sliders-horizontal" aria-hidden="true">
+</i>Voice settings</h2>
+<button aria-label="Reset settings" title="Reset settings">
+<i data-lucide="rotate-ccw" aria-hidden="true">
+</i>
+</button>
+</div>
+<div class="fields">
+<label>Voice <a href="./voices.html">Browse voices <i data-lucide="arrow-right" aria-hidden="true">
+</i>
+</a>
+</label>
+<div class="voice-choice">
+<select id="voice" aria-label="Voice"></select>
+<button id="preview" aria-label="Preview voice"><i data-lucide="play"></i>Preview</button>
+</div>
+<label>Language</label>
+<div class="select"><i data-lucide="globe"></i>American English</div>
+<label for="speed">Speed <mark>1.0×</mark></label>
+<input id="speed" type="range" min="0.5" max="1.5" step=".1" value="1">
+<label for="pitch">Pitch <mark>0 semitones</mark></label>
+<input id="pitch" type="range" min="-3" max="3" value="0">
+<label for="format">Audio format</label>
+<select id="format"><option value="wav">WAV · 24 kHz</option><option value="mp3">MP3</option></select>
+</div>
+</section>
+</div>
+<input id="upload" type="file" accept=".txt" hidden>
+<div id="output"></div>
+<p class="note" role="status"></p>
+</main>
+</body>
+</html>

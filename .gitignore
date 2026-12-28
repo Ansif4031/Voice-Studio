@@ -1,0 +1,27 @@
+# Local environments and generated files
+.bootstrap/
+.cache/
+.venv/
+tts/
+__pycache__/
+*.py[cod]
+install-uv.sh
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+
+# Private scripts, voice profiles, audio and local model weights
+/database/
+/storage/
+*.db
+*.db-*
+*.sqlite*
+*.wav
+*.mp3
+*.pt
+*.pth
+*.bin
+*.safetensors
