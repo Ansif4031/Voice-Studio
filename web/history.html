@@ -15,10 +15,41 @@
 <p>Review and revisit your previous generations.</p>
 </div>
 <section>
-<div class="bar">
-<label class="filter"><i data-lucide="folder"></i><select id="project" aria-label="Filter by project"></select></label>
-<small id="count"></small>
-</div>
+<form class="history-filters" role="search">
+  <label class="recording-search">
+    <i data-lucide="search" aria-hidden="true"></i>
+    <input type="search" name="q" placeholder="Search names, scripts, projects or voices" aria-label="Search recordings" maxlength="120">
+  </label>
+  <div class="history-sort">
+    <select name="sort" aria-label="Sort recordings by">
+      <option value="">Date</option>
+      <option value="date">Date</option>
+      <option value="name">Name</option>
+      <option value="duration">Duration</option>
+    </select>
+    <button type="button" id="direction" aria-label="Descending" disabled></button>
+  </div>
+  <div class="history-options">
+    <select id="project" name="project" aria-label="Filter by project"></select>
+    <select name="voice" aria-label="Filter by voice"><option value="">All voices</option></select>
+    <select name="format" aria-label="Audio format">
+      <option value="">All formats</option><option value="wav">WAV</option><option value="mp3">MP3</option>
+    </select>
+    <select name="period" aria-label="Date created">
+      <option value="">All dates</option><option value="1">Today</option>
+      <option value="7">Last 7 days</option><option value="30">Last 30 days</option>
+      <option value="90">Last 90 days</option>
+    </select>
+    <select name="edits" aria-label="Edit status">
+      <option value="">All versions</option><option value="edited">Edited only</option>
+      <option value="original">Unedited only</option>
+    </select>
+  </div>
+  <div class="history-summary">
+    <small id="count" role="status">Loading recordings…</small>
+    <button type="reset"><i data-lucide="rotate-ccw" aria-hidden="true"></i>Reset filters</button>
+  </div>
+</form>
 <div id="results"></div>
 <nav aria-label="Pagination" class="pager"></nav>
 </section>

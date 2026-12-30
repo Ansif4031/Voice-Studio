@@ -1,4 +1,4 @@
-import { $, api, generateSpeech, params, preview } from './api.js'
+import { $, api, params, preview } from './api.js'
 
 function filterVoices(voices) {
   const form = $('.voice-filters')
@@ -21,30 +21,55 @@ function filterVoices(voices) {
   return matches
 }
 
-export async function renderList(current, icon) {
+export async function renderList(current, icon, refreshIcons) {
   const library = current === 'voices'
-  const selected = $('#project')?.value || ''
   const requested = Number(params.get('page'))
   const page = Number.isInteger(requested) && requested > 0 ? requested : 1
   const results = $('#results')
   const offset = (page - 1) * 6
+  const edit = library && /^\d+$/.test(params.get('edit')) ? params.get('edit') : ''
+  if (edit) {
+    const field = document.createElement('input')
+    field.type = 'hidden'
+    field.name = 'edit'
+    field.value = edit
+    $('.voice-filters').append(field)
+    $('.voice-filters a').href = './voices.html?edit=' + edit
+  }
   const voices = await api('voices')
-  const matches = library ? filterVoices(voices) : []
-  const filter = selected ? '&project_id=' + selected : ''
-  const {total, items} = library ? {total: matches.length, items: matches.slice(offset, offset + 6)}
-    : await api('history?page=' + page + filter)
+  if (!library) {
+    const { setupHistory } = await import('./history.js')
+    return setupHistory(voices, (items, total, page, query) => {
+      showPage({items, total, page, query, voices, icon, results, library})
+      refreshIcons()
+    })
+  }
+  const matches = filterVoices(voices)
+  const query = new URLSearchParams(new FormData($('.voice-filters')))
+  showPage({items: matches.slice(offset, offset + 6), total: matches.length,
+    page, query, voices, icon, results, library, edit})
+}
+
+let pendingTimer
+function showPage({items, total, page, query, voices, icon, results, library, edit}) {
+  clearInterval(pendingTimer)
+  results.replaceChildren()
+  $('.pager').replaceChildren()
+  const offset = (page - 1) * 6
   const pages = Math.ceil(total / 6)
   $('#count').textContent = items.length ? `${offset+1}–${offset+items.length} of ${total}` : '0 results'
   if (!items.length) {
     results.innerHTML = library
       ? '<div class="empty">No matching voices.<a href="./voices.html">Clear filters</a></div>'
-      : `<div class="empty">No entries here yet.
-      <a href="./index.html${selected ? '?project=' + selected : ''}">Open Studio</a></div>`
+      : query.size
+        ? '<div class="empty">No recordings match these filters.<a href="./history.html">Clear filters</a></div>'
+        : '<div class="empty">No recordings yet.<a href="./index.html">Open Studio</a></div>'
+    if (edit) results.querySelector('a').href = './voices.html?edit=' + edit
     return
   }
   if (library) results.className = 'voices'
   let pending = false
-  const draft = JSON.parse(sessionStorage.getItem('studio.draft') || '{}')
+  const draft = JSON.parse(sessionStorage.getItem(edit ? 'studio.edit.' + edit : 'studio.draft') || '{}')
   for (const item of items) {
     const row = document.createElement('div')
     results.append(row)
@@ -54,7 +79,7 @@ export async function renderList(current, icon) {
       row.innerHTML = `<b class="orb"></b>
         <div><span></span><small>${item.gender} · ${item.kind === "pack" ? "Pack" : item.kind === "reference" ? "Recording" : "US English"}</small></div>
         <button aria-label="Preview">${icon('play')}</button>
-        <a class="apply" href="./index.html?voice=${item.id}">${active ? icon('check')+'Selected' : 'Apply'}</a>`
+        <a class="apply" href="./index.html?voice=${item.id}${edit ? '&edit='+edit : ''}">${active ? icon('check')+'Selected' : 'Apply'}</a>`
       row.querySelector('span').textContent = item.name
       if (item.kind === 'builtin') row.querySelector('.orb').classList.add(item.name)
       row.querySelector('button').setAttribute('aria-label', 'Preview ' + item.name)
@@ -72,15 +97,20 @@ export async function renderList(current, icon) {
       ${ready ? `<audio controls preload="metadata" src="/api/audio/${item.id}"></audio>` : '<div class="progress"></div>'}
       <div class="actions">
         <a href="./index.html?edit=${item.id}" title="Edit script and settings" aria-label="Edit">${icon('square-pen')}</a>
-        <button title="Regenerate" aria-label="Regenerate" ${working?'disabled':''}>${icon('refresh-cw')}</button>
+        ${item.version ? `<a href="./index.html?edit=${item.id}&undo=1" title="Undo last edit · load previous settings" aria-label="Undo last edit">${icon('rotate-ccw')}</a>` : ''}
         ${ready ? `<a href="/api/audio/${item.id}" download="speech-${item.id}.${item.format}" title="Download" aria-label="Download">${icon('download')}</a>` : ''}
         <button class="remove" title="Delete recording" aria-label="Delete recording" ${working?'disabled':''}>${icon('trash-2')}</button>
       </div>`
     row.querySelector('.person span').textContent = voice.name
     if (voice.kind === 'builtin') row.querySelector('.orb').classList.add(voice.name)
-    row.querySelector('.name > span').textContent = item.text.slice(0,80)
+    row.querySelector('.name > span').textContent = item.name
+    if (ready && item.name) row.querySelector('[download]').download = item.name + '.' + item.format
     row.querySelector('.name small').textContent = new Date(item.created.replace(' ','T')+'Z').toLocaleString()
     row.querySelector('.tag span').textContent = item.project
+    const projectQuery = new URLSearchParams(query)
+    projectQuery.set('project', item.project_id)
+    row.querySelector('.tag').href = '?' + projectQuery
+    if (item.version) row.querySelector('.name small').append(' · Edited')
     if (!ready) row.querySelector('.progress').textContent = item.error || item.status + '…'
     row.querySelector('.remove').onclick = () => {
       const dialog = $('#delete-recording')
@@ -88,7 +118,7 @@ export async function renderList(current, icon) {
       const confirm = dialog.querySelector('.primary')
       const error = dialog.querySelector('[role=alert]')
       error.textContent = ''
-      dialog.querySelector('blockquote').textContent = item.text.slice(0, 120)
+      dialog.querySelector('blockquote').textContent = item.name
       cancel.onclick = () => dialog.close()
       dialog.oncancel = event => { if (confirm.disabled) event.preventDefault() }
       confirm.onclick = async () => {
@@ -96,8 +126,9 @@ export async function renderList(current, icon) {
         try {
           row.querySelector('audio')?.pause()
           await api('history/' + item.id, undefined, 'DELETE')
-          if (items.length === 1 && page > 1) params.set('page', page - 1)
-          location.replace('./history.html' + (params.size ? '?' + params : ''))
+          const nextPage = items.length === 1 ? page - 1 : page
+          if (nextPage > 1) query.set('page', nextPage)
+          location.replace('./history.html' + (query.size ? '?' + query : ''))
         } catch (failure) {
           error.textContent = failure.message
           confirm.disabled = cancel.disabled = false
@@ -105,27 +136,15 @@ export async function renderList(current, icon) {
       }
       dialog.showModal()
     }
-    row.querySelector('button').onclick = async event => {
-      const button = event.currentTarget
-      button.disabled = true
-      try {
-        await generateSpeech('history/' + item.id + '/regenerate', {})
-        location.assign('./history.html?project=' + item.project_id)
-      } finally {
-        button.disabled = false
-      }
-    }
   }
   if (pending) {
-    const timer = setInterval(() => {
+    pendingTimer = setInterval(() => {
       if (!$('dialog[open]') && ![...document.querySelectorAll('audio')].some(audio => !audio.paused)) {
-        clearInterval(timer)
+        clearInterval(pendingTimer)
         location.reload()
       }
     }, 3500)
   }
-  const query = library ? new URLSearchParams(new FormData($('.voice-filters'))) : new URLSearchParams()
-  if (selected) query.set('project', selected)
   const link = (n, text, label) => n < 1 || n > pages
     ? `<button disabled aria-label="${label}">${text}</button>`
     : `<a href="?page=${n}${query.size ? '&' + query.toString() : ''}" aria-label="${label}" ${page === n ? 'aria-current="page"' : ''}>${text}</a>`

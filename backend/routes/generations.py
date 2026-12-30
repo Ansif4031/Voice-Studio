@@ -1,35 +1,80 @@
+import json
 from fastapi import APIRouter, HTTPException, UploadFile
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from fastapi.responses import FileResponse
 from uuid import uuid4
 
-from backend.database import db, jobs, UPLOADS
-from backend.models import Generation
-from backend.services.worker import pool, run_job
+from backend.database import db, jobs, projects, UPLOADS, previous_settings
+from backend.models import Generation, RecordingName, ReplaceRecording
+from backend.services import drafts
+from delivery import parse_script
 
 router = APIRouter()
 
 
 @router.post('/generate', status_code=202)
 def generate(data: Generation):
-    if not data.text.replace('[pause]', '').strip() or data.text.count('[pause]') > 100:
-        raise HTTPException(422, 'Include spoken text and at most 100 pauses.')
     try:
-        with db.begin() as conn:
-            job_id = conn.execute(jobs.insert().values(**data.model_dump())).inserted_primary_key[0]
-    except IntegrityError:
-        raise HTTPException(404, 'Choose an existing project.')
-    pool.submit(run_job, job_id)
-    return {'id': job_id}
+        parse_script(data.text)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    with db.connect() as conn:
+        if conn.scalar(select(projects.c.id).where(projects.c.id == data.project_id)) is None:
+            raise HTTPException(404, 'Choose an existing project.')
+    return {'id': drafts.create(data)}
+
+
+@router.get('/drafts/{key}')
+def status(key: str):
+    draft = drafts.get(key)
+    task = draft.task
+    if not task.done():
+        return {'status': 'running' if task.running() else 'queued'}
+    if task.exception():
+        return {'status': 'failed', 'error': 'Generation failed. Check the script and voice.'}
+    return {'status': 'ready', 'id': key, 'format': draft.settings.format,
+            'project_id': draft.settings.project_id}
+
+
+@router.get('/drafts/{key}/audio')
+def preview_audio(key: str):
+    draft = drafts.ready(key)
+    return FileResponse(draft.path, headers={'Cache-Control': 'no-store'})
+
+
+@router.post('/drafts/{key}/save', status_code=201)
+def save(key: str, data: RecordingName):
+    return drafts.save(key, data.name)
+
+
+@router.put('/generations/{job_id}/replace/{key}')
+def replace_recording(job_id: int, key: str, data: ReplaceRecording):
+    return drafts.replace(key, job_id, data)
+
+
+@router.get('/generations/{job_id}/previous')
+def previous(job_id: int):
+    with db.connect() as conn:
+        item = conn.scalar(select(previous_settings.c.settings).where(previous_settings.c.job_id == job_id))
+        if item is None:
+            raise HTTPException(404, 'No earlier settings for this recording.')
+        return json.loads(item)
+
+
+@router.delete('/drafts/{key}')
+def discard(key: str):
+    drafts.discard(key)
+    return {"discarded": True}
 
 
 @router.get('/generations/{job_id}')
 def get_job(job_id: int):
     with db.connect() as conn:
-        row = conn.execute(select(jobs).where(jobs.c.id == job_id)).mappings().first()
+        query = select(jobs, previous_settings.c.version).outerjoin(previous_settings)
+        row = conn.execute(query.where(jobs.c.id == job_id)).mappings().first()
         if not row:
             raise HTTPException(404, 'Generation not found.')
-        return dict(row)
+        return dict(row, version=row['version'] or 0)
 
 
 @router.post('/history/{job_id}/regenerate', status_code=202)

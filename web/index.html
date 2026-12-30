@@ -50,6 +50,11 @@
 <path d="M0 60 C160 60 175 60 300 60 S450 135 550 60 S700 5 840 50"/>
 </svg>
 </div>
+<section id="editing" hidden>
+  <div><strong></strong><small></small></div>
+  <button id="undo-edit" hidden><i data-lucide="rotate-ccw"></i>Undo last edit</button>
+  <a href="./history.html">Exit edit</a>
+</section>
 <div class="grid">
 <section class="editor">
 <div class="bar">
@@ -70,7 +75,7 @@
 </button>
 </div>
 </div>
-<textarea id="script" maxlength="10000" placeholder="Type your script here…"></textarea>
+<textarea id="script" maxlength="10000" placeholder="Type your script here… Select words to add an emotion, or place the cursor to insert a pause."></textarea>
 <div class="stats">134 characters <span>·</span> <i data-lucide="clock-3" aria-hidden="true">
 </i> ~10 sec</div>
 <div class="destination">
@@ -79,9 +84,26 @@
 <button type="button" class="new-project"><i data-lucide="plus"></i>New project</button>
 </div>
 <footer>
-<button class="outline">
-<i data-lucide="pause" aria-hidden="true">
-</i>Insert pause</button>
+<div class="insert-controls">
+<div class="insert-pair">
+<select id="insert-pause" aria-label="Insert pause">
+  <option value="" disabled selected>Insert pause</option>
+  <option value="short pause">Short · 0.25s</option>
+  <option value="pause">Standard · 0.5s</option>
+  <option value="long pause">Long · 1.5s</option>
+</select>
+<button type="button" disabled aria-label="Insert selected pause" title="Insert selected pause"><i data-lucide="plus" aria-hidden="true"></i></button>
+</div>
+<div class="insert-pair">
+<select id="insert-emotion" aria-label="Add emotion">
+  <option value="" disabled selected>Emotion</option>
+  <option>Curious</option><option>Excited</option><option>Happy</option>
+  <option>Sad</option><option>Serious</option><option>Suspense</option>
+  <option>Calm</option><option>Angry</option><option>Whisper</option>
+</select>
+<button type="button" disabled aria-label="Insert selected emotion" title="Insert selected emotion"><i data-lucide="plus" aria-hidden="true"></i></button>
+</div>
+</div>
 <button class="primary">
 <i data-lucide="audio-lines" aria-hidden="true">
 </i>Generate speech</button>
@@ -98,6 +120,18 @@
 </button>
 </div>
 <div class="fields">
+<div class="presets">
+  <div class="preset-heading">
+    <label for="preset">Voice preset</label>
+    <button id="save-preset" disabled><i data-lucide="plus"></i>Save as new</button>
+  </div>
+  <div class="preset-picker">
+    <select id="preset" disabled><option value="">Custom settings</option></select>
+    <button id="edit-preset" disabled aria-label="Update preset" title="Update preset"><i data-lucide="square-pen"></i></button>
+    <button id="delete-preset" disabled aria-label="Delete preset" title="Delete preset"><i data-lucide="trash-2"></i></button>
+  </div>
+  <small id="preset-status" role="status"></small>
+</div>
 <label>Voice <a href="./voices.html">Browse voices <i data-lucide="arrow-right" aria-hidden="true">
 </i>
 </a>
@@ -120,6 +154,16 @@
 <input id="upload" type="file" accept=".txt" hidden>
 <div id="output"></div>
 <p class="note" role="status"></p>
+<dialog id="preset-dialog" aria-labelledby="preset-title">
+  <form>
+    <h2 id="preset-title">Save voice preset</h2>
+    <label for="preset-name">Preset name</label>
+    <input id="preset-name" required maxlength="45" placeholder="e.g. Podcast narrator" autofocus>
+    <p id="preset-summary"></p>
+    <p role="alert"></p>
+    <footer><button type="button">Cancel</button><button class="primary" type="submit">Save preset</button></footer>
+  </form>
+</dialog>
 </main>
 </body>
 </html>

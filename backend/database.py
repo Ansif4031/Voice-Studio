@@ -24,6 +24,7 @@ projects = Table('projects', meta,
     Column('name', Text(collation='NOCASE'), nullable=False, unique=True),
     sqlite_autoincrement=True)
 jobs = Table('generations', meta,
+    Column('name', Text),
     Column('id', Integer, primary_key=True),
     Column('project_id', ForeignKey('projects.id'), nullable=False),
     Column('text', Text), Column('voice', Text), Column('language', Text),
@@ -37,3 +38,25 @@ voice_profiles = Table('voice_profiles', meta,
     Column('name', Text(collation='NOCASE'), nullable=False, unique=True),
     Column('gender', Text, nullable=False), Column('kind', Text, nullable=False),
     Column('embedding', LargeBinary, nullable=False))
+
+presets = Table('presets', meta,
+    Column('id', Integer, primary_key=True),
+    Column('name', Text(collation='NOCASE'), nullable=False, unique=True),
+    Column('voice', Text, nullable=False), Column('language', Text, nullable=False),
+    Column('speed', Float, nullable=False), Column('pitch', Integer, nullable=False),
+    Column('format', Text, nullable=False), sqlite_autoincrement=True)
+
+
+def initialize():
+    meta.create_all(db)
+    with db.begin() as conn:
+        columns = conn.exec_driver_sql('PRAGMA table_info(generations)').all()
+        if 'name' not in {column.name for column in columns}:
+            conn.exec_driver_sql('ALTER TABLE generations ADD COLUMN name TEXT')
+
+
+# One metadata-only undo snapshot per recording. Removing a recording clears it.
+previous_settings = Table('previous_settings', meta,
+    Column('job_id', ForeignKey('generations.id', ondelete='CASCADE'), primary_key=True),
+    Column('version', Integer, nullable=False),
+    Column('settings', Text, nullable=False))

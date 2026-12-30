@@ -2,7 +2,7 @@ from fastapi import APIRouter, Query, HTTPException
 from fastapi.responses import FileResponse
 from sqlalchemy import select, func
 
-from backend.database import db, jobs, projects, AUDIO
+from backend.database import db, jobs, projects, AUDIO, previous_settings
 from backend.routes.generations import get_job
 
 router = APIRouter()
@@ -10,7 +10,8 @@ router = APIRouter()
 
 @router.get('/history')
 def history(project_id: int | None = None, page: int = Query(1, ge=1, le=1000000)):
-    query = select(jobs, projects.c.name.label('project')).join(projects)
+    query = (select(jobs, projects.c.name.label('project'), previous_settings.c.version)
+             .select_from(jobs).join(projects).outerjoin(previous_settings))
     if project_id is not None:
         query = query.where(jobs.c.project_id == project_id)
     with db.connect() as conn:
@@ -25,7 +26,7 @@ def audio(job_id: int):
     path = AUDIO / f"{job_id}.{row['format']}"
     if row['status'] != 'ready' or not path.is_file():
         raise HTTPException(404, 'Audio unavailable.')
-    return FileResponse(path, media_type='audio/wav' if row['format'] == 'wav' else 'audio/mpeg')
+    return FileResponse(path, headers={'Cache-Control': 'no-store'}, media_type='audio/wav' if row['format'] == 'wav' else 'audio/mpeg')
 
 
 @router.delete('/history/{job_id}')

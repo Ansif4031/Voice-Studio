@@ -2,3 +2,4 @@ kokoro==0.9.4
 soundfile
 transformers<5
 torch==2.8.0
+imageio-ffmpeg>=0.6,<1

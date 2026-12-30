@@ -63,7 +63,7 @@ export async function generateSpeech(path, body) {
     const { id } = await api(path, body)
     const title = modal.querySelector('h2')
     while (true) {
-      const job = await api('generations/' + id)
+      const job = await api('drafts/' + id)
       if (job.status === 'ready') return job
       if (job.status === 'failed') throw Error(job.error || 'Generation failed. Please try again.')
       const status = job.status === 'queued' ? 'Waiting in queue…' : 'Generating speech…'
@@ -74,4 +74,80 @@ export async function generateSpeech(path, body) {
     modal.close()
     modal.remove()
   }
+}
+
+export function reviewRecording(job, editing) {
+  const dialog = document.createElement('dialog')
+  dialog.className = 'recording-preview'
+  dialog.setAttribute('aria-labelledby', 'preview-title')
+  dialog.innerHTML = `
+    <form>
+      <h2 id="preview-title">Preview recording</h2>
+      <p>Listen before saving. This preview expires in 30 minutes.</p>
+      <audio controls preload="auto"></audio>
+      <a download="preview.${job.format}">Download ${job.format.toUpperCase()}</a>
+      <label for="recording-name">Recording name</label>
+      <input id="recording-name" required maxlength="100" placeholder="e.g. Episode 1 intro" autocomplete="off">
+      <p role="alert"></p>
+      <footer>
+        <button type="button">Discard</button>
+        <button type="submit" class="primary">Save recording</button>
+      </footer>
+    </form>`
+  document.body.append(dialog)
+  const path = 'drafts/' + job.id
+  const audio = dialog.querySelector('audio')
+  const download = dialog.querySelector('a')
+  const form = dialog.querySelector('form')
+  const name = dialog.querySelector('input')
+  const error = dialog.querySelector('[role=alert]')
+  if (editing) {
+    name.value = editing.name || ''
+    dialog.querySelector('h2').textContent = 'Preview changes'
+    dialog.querySelector('p').textContent = 'Saving replaces the current audio. Undo keeps the previous script and settings only.'
+    dialog.querySelector('[type=submit]').textContent = 'Replace recording'
+  }
+  audio.src = download.href = '/api/' + path + '/audio'
+  dialog.oncancel = event => event.preventDefault()
+  dialog.showModal()
+
+  return new Promise(resolve => {
+    async function finish(save) {
+      if (save && !name.value.trim()) {
+        error.textContent = 'Enter a recording name.'
+        name.focus()
+        return
+      }
+      audio.pause()
+      for (const field of form.elements) field.disabled = true
+      try {
+        let saved = null
+        if (!save) {
+          await api(path, undefined, 'DELETE')
+        } else if (editing) {
+          saved = await api('generations/' + editing.id + '/replace/' + job.id,
+            {name: name.value.trim(), version: editing.version}, 'PUT')
+        } else {
+          saved = await api(path + '/save', {name: name.value.trim()})
+        }
+        dialog.close()
+        dialog.remove()
+        resolve(saved)
+      } catch (failure) {
+        error.textContent = failure.message
+        for (const field of form.elements) field.disabled = false
+        if (!save) {
+          dialog.close()
+          dialog.remove()
+          report('Preview unavailable. Temporary files expire automatically.')
+          resolve(null)
+        }
+      }
+    }
+    form.onsubmit = event => {
+      event.preventDefault()
+      finish(true)
+    }
+    dialog.querySelector('[type=button]').onclick = () => finish(false)
+  })
 }

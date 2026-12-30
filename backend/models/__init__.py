@@ -15,8 +15,8 @@ class Script(BaseModel):
     text: str = Field(min_length=1, max_length=10000)
 
 
-class Generation(Script):
-    project_id: int
+class VoiceSettings(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     voice: str = 'af_heart'
     language: Literal['en-us'] = 'en-us'
     speed: float = Field(default=1, ge=.5, le=1.5)
@@ -30,3 +30,20 @@ class Generation(Script):
         if not exists(value):
             raise ValueError('Unknown voice')
         return value
+
+
+class Generation(Script, VoiceSettings):
+    project_id: int
+
+
+class Preset(VoiceSettings):
+    name: str = Field(min_length=1, max_length=45)
+
+
+class RecordingName(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=100)
+
+
+class ReplaceRecording(RecordingName):
+    version: int = Field(ge=0)

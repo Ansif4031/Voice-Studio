@@ -4,14 +4,14 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from backend.database import ROOT, db, meta
-from backend.routes import projects, voices, generations, history
+from backend.database import ROOT, initialize
+from backend.routes import projects, voices, generations, history, presets
 from backend.services import worker
 
 
 @asynccontextmanager
 async def lifespan(app):
-    meta.create_all(db)
+    initialize()
     worker.start()
     yield
     worker.pool.shutdown()
@@ -29,7 +29,7 @@ async def local_requests(request: Request, call_next):
     return await call_next(request)
 
 
-for module in (projects, voices, generations, history):
+for module in (projects, voices, generations, history, presets):
     app.include_router(module.router, prefix='/api')
 
 app.mount('/', StaticFiles(directory=ROOT / 'web/dist', html=True), name='web')

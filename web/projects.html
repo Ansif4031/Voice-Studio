@@ -16,6 +16,19 @@
 </div>
 <div class="project-grid"></div>
 <p class="note" role="status"></p>
+<dialog id="delete-project" aria-labelledby="delete-heading">
+<form>
+  <h2 id="delete-heading">Delete project?</h2>
+  <p id="project-summary"></p>
+  <div id="recording-choice">
+    <label for="destination">What should happen to the recordings?</label>
+    <select id="destination"></select>
+  </div>
+  <p id="delete-warning"></p>
+  <p role="alert"></p>
+  <footer><button type="button" autofocus>Cancel</button><button class="primary" type="submit">Delete project</button></footer>
+</form>
+</dialog>
 </main>
 </body>
 </html>

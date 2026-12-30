@@ -247,3 +247,84 @@ html:has(.generating[open]) { overflow: hidden; }
 @media(max-width:650px){
   #open-upload {position:static;margin-top:16px}
 }
+.editor footer,.insert-controls { flex-wrap:wrap; }
+.insert-controls { display:flex; gap:8px; flex:1; }
+.insert-pair { display:flex; flex:1 1 auto; }
+.insert-pair button {
+  justify-content:center; width:40px; flex:none; color:var(--purple);
+  background:#f1edff; border:1px solid #dedee9; border-radius:0 9px 9px 0;
+}
+.insert-pair button:enabled:hover { background:#e6deff; }
+.insert-pair button svg { stroke-width:2.4; }
+.insert-controls select { flex:1; border-radius:9px 0 0 9px; border-right:none; font-size:13px; font-weight:600; color:#47425e; height:44px; }
+@media(max-width:1050px){
+  .insert-controls { flex-basis:100%; }
+  .insert-pair { flex-basis:165px; }
+  .editor footer .primary { width:100%; justify-content:center; }
+}
+.presets { min-width:0; padding-bottom:17px; border-bottom:1px solid var(--line); }
+.preset-heading,.preset-picker { display:flex; align-items:center; gap:12px; }
+.preset-heading { justify-content:space-between; margin-bottom:9px; }
+#save-preset { color:var(--purple); gap:4px; font-size:12px; }
+#save-preset svg { width:15px; height:15px; }
+.preset-picker select { flex:1; }
+.preset-picker button { flex:none; }
+#delete-preset:enabled:hover,#preset-dialog [role=alert] { color:#bb2944; }
+#preset-status:not(:empty) { margin-top:8px; color:var(--purple); }
+#preset-dialog p { overflow-wrap:anywhere; }
+.manage .remove-project, #delete-warning, #delete-project [role=alert] { color:#b32740; }
+.manage .remove-project { gap:6px; margin-left:auto; }
+#delete-project p { font-size:14px; line-height:1.5; overflow-wrap:anywhere; }
+#destination { width:100%; }
+#delete-project footer { flex-wrap:wrap; }
+#delete-project .primary { background:#b32740; box-shadow:none; }
+.recording-preview {width:min(460px,92%)}
+.recording-preview audio {display:block;width:100%;margin:20px 0 10px}
+.recording-preview a {color:var(--purple);font-size:13px;width:fit-content}
+.recording-preview [role=alert] {color:#bb2944}
+.recording-preview footer {flex-wrap:wrap}
+#output strong {font-size:16px;letter-spacing:normal;overflow-wrap:anywhere}
+.project-grid .download-project {
+  margin: 0 24px 20px;
+  padding: 11px;
+  border-radius: 9px;
+  background: #f1edff;
+  color: var(--purple);
+  justify-content: center;
+  font-weight: 600;
+}
+#editing:not([hidden]) {
+  display:flex; flex-wrap:wrap; align-items:center; gap:16px;
+  padding:16px 22px; margin-bottom:18px; border-color:#d9d0ff;
+}
+#editing div { flex:1 1 260px; overflow-wrap:anywhere; }
+#editing strong { font-size:15px; letter-spacing:normal; }
+#editing small { margin-top:4px; }
+#editing button:not([hidden]) { color:var(--purple); }
+#editing [hidden] { display:none; }
+
+.history-filters {
+  display:grid; grid-template-columns:minmax(0,1fr) 190px; gap:14px;
+  padding:22px 24px 16px; border-bottom:1px solid var(--line);
+}
+.recording-search {border:1px solid #dadbe6;border-radius:10px;padding:0 14px;color:var(--muted)}
+.recording-search:focus-within {outline:2px solid var(--purple)}
+.recording-search input {font:inherit;color:var(--ink);outline:none;border:0;min-width:0;flex:1;height:42px}
+.history-options,.history-summary {grid-column:1/-1;display:flex;gap:12px}
+.history-options select {flex:1;font-size:13px}
+.history-options select:first-child {flex:1.5}
+.history-summary {align-items:center;justify-content:space-between}
+.history-summary button {font-size:13px;color:var(--purple);gap:6px}
+.history-summary svg {width:15px}
+@media(max-width:850px){
+  .history-options {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:620px){
+  .history-filters {grid-template-columns:minmax(0,1fr);padding:16px;gap:10px;font-size:13px}
+  .history-options {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .history-options select:last-child {grid-column:1/-1}
+}
+.history-sort {display:flex;gap:8px}
+.history-sort select {flex:1}
+#direction {width:44px;justify-content:center;border:1px solid #dadbe6;border-radius:9px;color:var(--purple);cursor:pointer}
+#direction:hover {background:#f1edff}

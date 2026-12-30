@@ -1,4 +1,4 @@
-import { $, api } from "./api.js"
+import { $, api, params } from "./api.js"
 
 export function setupUpload() {
   const dialog = $('#voice-import')
@@ -22,7 +22,9 @@ export function setupUpload() {
     status.textContent = 'Importing your voice locally…'
     try {
       const voice = await api('voices', body)
-      location.assign('./voices.html?' + new URLSearchParams({source: voice.kind, q: voice.name}))
+      const query = new URLSearchParams({source: voice.kind, q: voice.name})
+      if (params.has('edit')) query.set('edit', params.get('edit'))
+      location.assign('./voices.html?' + query)
     } catch (error) {
       status.textContent = error.message
       for (const field of form.elements) field.disabled = false
