@@ -1,0 +1,4 @@
+*{box-sizing:border-box}
+:root{--ink:#191928;--muted:#696b81;--line:#e6e6ef;--purple:#6943ea}
+body{margin:0;background:linear-gradient(#efedff,transparent 450px),#f7f8fc;color:var(--ink);font:500 14px 'Inter Variable',sans-serif}
+.wrap{width:min(1152px,92%);margin:auto}

@@ -11,5 +11,7 @@
 !web/package-lock.json
 !web/*.html
 !web/vite.config.js
-!web/src/*.js
+!web/src/**/*.js
+!web/src/**/*.jsx
+!web/public/*.svg
 !web/src/*.css
