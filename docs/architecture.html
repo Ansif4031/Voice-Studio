@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voice Studio · High-level design</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#192441;--muted:#52627a;--line:#d7dfeb;--violet:#6043c3;--teal:#08766d;--amber:#a45112}
+body{margin:0;color:var(--ink);font:15px/1.5 system-ui,sans-serif;background:#f6f8fc}
+main,header>div{max-width:1260px;margin:auto;padding:0 32px}
+header{background:#18223f;color:white}
+header>div,.row,nav,.brand,.top{display:flex;align-items:center;gap:12px}
+header>div{height:64px;justify-content:space-between}
+.brand{font-size:18px;font-weight:700;letter-spacing:-.6px}
+.brand svg{width:34px;background:#7957de;border-radius:10px;padding:5px}
+button{font:inherit;color:inherit;background:white;cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:8px 14px;font-weight:600;font-size:14px}
+header button{background:transparent;border-color:#59637b}
+button:hover{border-color:#8b78d6}button:focus-visible{outline:3px solid #008cba;outline-offset:3px}
+h1,h2,h3,p{margin:0}h1{letter-spacing:-1.7px;font-size:clamp(28px,4vw,40px);line-height:1.2;margin:6px 0 9px}
+h2{font-size:24px;letter-spacing:-.7px;margin:35px 0 14px}h3{font-size:17px;margin-bottom:7px}
+p,li{color:var(--muted)}.eyebrow,.label,small{font:700 11px/1.4 ui-monospace,monospace;letter-spacing:1.1px;text-transform:uppercase;color:var(--violet)}
+.intro{padding:30px 0 20px}
+nav{flex-wrap:wrap;gap:7px;margin-bottom:16px}
+nav button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 315px;gap:16px}
+.map,aside,article,.strip{border:1px solid var(--line);border-radius:16px;background:white}
+.map{position:relative;background:radial-gradient(#dce1ef .8px,transparent 1px) 0 0/15px 15px,#fbfcff;padding:24px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:62px 42px}
+#wires{position:absolute;width:100%;height:100%;pointer-events:none;inset:0;overflow:visible}
+.node{position:relative;min-height:117px;border-radius:13px;padding:13px 14px;text-align:left;box-shadow:0 3px 6px #11244908;display:flex;flex-direction:column;gap:5px;align-items:start;--accent:var(--violet);--wash:#f0ecff}
+.node[data-type=compute]{--accent:var(--teal);--wash:#e3f6f2}
+.node[data-type=data]{--accent:var(--amber);--wash:#fff0df}
+.node[data-type=remote]{--accent:#2861ac;--wash:#e7f1ff}
+.node small{color:var(--accent);letter-spacing:.6px;font-size:10px}
+.node svg{background:var(--wash);color:var(--accent);padding:5px;border-radius:7px;width:28px;height:28px;flex-shrink:0}
+.top{gap:8px}.node b{font-size:16px;letter-spacing:-.35px}.node span:last-child{color:var(--muted);font-size:13px;font-weight:450;line-height:1.4}
+.node.selected,.node.lit{border-color:var(--accent);box-shadow:0 0 0 2px var(--wash)}
+.node.selected{background:var(--wash)}
+.node.dim{opacity:.55}.node.dim:hover{opacity:1}
+aside{padding:22px;background:#1c2849;color:white}
+aside p,aside li{color:#d8e2f7;font-size:14px}
+aside h2{margin:9px 0 12px;font-size:22px;line-height:1.25}
+aside .label{color:#bcb1ff}
+ol{margin:16px 0 0;padding:0;list-style:none;counter-reset:step}
+ol li{position:relative;padding:0 0 14px 32px;counter-increment:step}
+ol li:before{content:counter(step);position:absolute;left:0;top:0;border-radius:50%;font:600 12px/23px system-ui;text-align:center;width:23px;height:23px;background:#394972;color:white}
+code{font-size:.9em;overflow-wrap:anywhere;background:#eff2fa;color:#3d4579;padding:2px 4px;border-radius:4px}
+aside code{display:block;background:#121d38;color:#c3d6ff;padding:8px 10px;margin-top:6px;font-size:12px}
+aside button{background:transparent;border-color:#677699;margin-top:18px}
+.legend{font-size:13px;color:var(--muted);margin-top:11px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+article{padding:20px;font-size:14px}article small{display:block;margin-bottom:9px}
+article p+p{margin-top:10px}
+.strip{padding:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.strip b{font-size:14px;padding:6px 10px;background:#edf0fc;border-radius:6px}
+.strip b:last-child{background:#e1f6ed;color:#086450}
+footer{padding:22px 0 36px;color:var(--muted);font-size:13px}
+@media(max-width:1080px){.layout{grid-template-columns:1fr}aside{min-height:0}.map{gap:60px 36px}}
+@media(max-width:760px){main,header>div{padding:0 15px}.grid{grid-template-columns:1fr}.map{padding:16px;grid-template-columns:1fr;gap:12px}.node{min-height:auto;width:100%}.node.dim{display:none}#wires{display:none}.node:after{content:attr(data-next);color:var(--accent);font-size:12px}.node:after:empty{display:none}nav button{font-size:13px;padding:7px 10px}.intro{padding-top:22px}.layout{gap:10px}.strip{gap:6px}.node.selected{order:-1}aside{order:-1}}
+@page{size:A4 landscape;margin:10mm}
+@media print{*{print-color-adjust:exact}body{background:white}main,header>div{padding:0 5px}header>div{height:40px}nav,button#print,aside button,.legend{display:none}.intro{padding:12px 0}h1{font-size:28px}.layout{grid-template-columns:1fr 270px}.map{padding:16px;gap:52px 30px}.node{min-height:103px;padding:9px}.node.dim{opacity:1}.node b{font-size:15px}.node span:last-child{font-size:12px}aside{padding:14px}aside li{padding-bottom:8px}#detail{break-before:page}h2{margin:15px 0 8px}.grid{grid-template-columns:repeat(3,1fr)}article{font-size:13px;padding:13px;break-inside:avoid}.strip{padding:10px}footer{padding:12px 0}}
+@media print{
+.layout{grid-template-columns:744px 1fr}.map{height:510px;gap:60px 42px;grid-template-rows:repeat(3,1fr)}
+.node{min-height:0}.node.selected{order:initial}.node:after{display:none}
+#wires{display:block}aside{order:initial}
+#detail h2{font-size:19px;margin:10px 0 6px}
+#detail h3{font-size:15px;margin:2px 0 5px}
+article{font-size:12px;line-height:1.32;padding:10px}
+article p+p{margin-top:5px}article small{margin-bottom:4px}
+.strip{padding:6px;margin-bottom:8px}.strip b{font-size:12px;padding:4px 8px}
+footer{display:none} #detail article{padding:9px;line-height:1.29}
+}
+.mode{display:flex;gap:4px;background:#101932;border:1px solid #465273;border-radius:11px;padding:3px}
+.mode button{color:#d8e2f7;border:0;padding:6px 15px}
+.mode button[aria-pressed=true]{background:white;color:var(--ink)}
+.mode button:hover{box-shadow:inset 0 0 0 1px #a69dec}
+body.low .layout,body.low #detail,body.low .legend,body:not(.low) #low{display:none}
+.sequence{padding:20px 24px;background:white;border-radius:16px;border:1px solid var(--line)}
+.sequence h2{margin:0 0 14px}
+.lanes,.call{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:28px}
+.actors{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.actors b{text-align:center;font-size:13px;padding:10px 3px;border-radius:8px;background:#edeafb;color:#5239a9;overflow-wrap:anywhere}
+.actors b:nth-child(2){background:#e6eeff;color:#24559a}
+.actors b:nth-child(3){background:#def4ef;color:#00655b}
+.actors b:nth-child(4){background:#fff0df;color:#92430b}
+.call{border-bottom:1px solid #e5eaf2}
+.call:last-of-type{border:0}
+.call section{padding:15px 0;min-width:0}
+.call p{font-size:13px;margin-top:4px}
+.call strong{display:block;font:600 14px/1.4 ui-monospace,monospace;color:#322777;overflow-wrap:anywhere}
+.call strong span{margin-right:10px;color:#7863c0}
+.track{position:relative;align-self:stretch;background:linear-gradient(90deg,transparent calc(50% - 1px),#ccd3e3 calc(50% - 1px),#ccd3e3 calc(50% + 1px),transparent calc(50% + 1px)) 0 0/25% 100%}
+.track i{position:absolute;top:50%;height:2px;background:var(--violet)}
+.track i:before,.track i:after{content:"";position:absolute;top:50%;transform:translateY(-50%)}
+.track i:before{left:-4px;border-radius:50%;width:9px;height:9px;background:var(--violet)}
+.track i:after{right:-1px;border:6px solid transparent;border-right:0;border-left:10px solid var(--violet)}
+.track i.reverse{transform:scaleX(-1)}
+.track b{position:absolute;top:50%;transform:translate(-50%,-50%);background:#f1eeff;color:var(--violet);border:1px solid #ded7ff;border-radius:15px;padding:2px 9px;font-size:12px}
+.actorpair{display:none}
+.files{margin-top:14px;overflow-wrap:anywhere;font:12px/1.6 ui-monospace,monospace}
+#low .strip{justify-content:center}
+@media screen and (max-width:900px){
+.lanes,.track{display:none}.call{display:block}.actorpair{display:block;margin-bottom:4px}.sequence{padding:16px}.call section{padding:13px 0}
+}
+@media screen and (max-width:640px){
+header>div{height:auto;flex-wrap:wrap;gap:9px;padding-block:12px}.mode{order:3;width:100%}.mode button{flex:1;padding:7px 2px;font-size:13px}
+}
+@media print{
+.mode,.low #schema{display:none}.low .intro{padding:8px 0}.low .intro p,.low .eyebrow{display:none}
+.low h1{font-size:21px}.sequence{padding:10px 15px}.sequence h2{font-size:18px;margin:0 0 6px}
+.call section{padding:8px 0}.call strong{font-size:12px}.call p{font-size:12px;line-height:1.3}.call{break-inside:avoid}.files{margin-top:8px}
+}
+</style></head>
+<body><header><div><div class="brand"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 10v4M7.5 6v12M12 2v20M16.5 7v10M21 9v6"/></svg>Voice Studio</div><div role="group" class="mode" aria-label="Design level"><button>HLD · High level</button><button>LLD · Low level</button></div><button id="print">Print / Save PDF</button></div></header>
+<main>
+<div class="intro"><div class="eyebrow">Engineering · High-level design</div>
+<h1>How Voice Studio works</h1>
+<p>One local speech engine serves the React dashboard and an optional ChatGPT connection. A recording enters History only when you save it.</p></div>
+<nav aria-label="Trace a workflow"></nav>
+<div id="low">
+<div class="sequence" id="trace"></div>
+<section id="schema">
+<h2>SQLite relationships</h2>
+<div class="strip"><b>projects.id</b> 1 → many <b>generations.project_id</b> · <b>generations.id</b> 1 → 0 or 1 <b>previous_settings.job_id</b></div>
+<div class="grid">
+<article><small>Generation · input model</small><h3>Script and voice settings</h3><p>Required fields are <code>project_id</code> and <code>text</code> (1–10,000 characters). Defaults are <code>af_heart</code>, <code>en-us</code>, speed 1, pitch 0 and WAV.</p><p>Speed ranges from 0.5 to 1.5. Pitch accepts integers from −3 to +3. Output is WAV or MP3.</p></article>
+<article><small>generations · persisted row</small><h3>Recording and version</h3><p>The row holds the generation input plus id, name, status, created, duration and error. The audio filename comes from id and format.</p><p><code>previous_settings</code> uses job_id as its primary and foreign key, with an integer version and JSON settings. Deleting the generation cascades to this row.</p></article>
+<article><small>presets · voice_profiles</small><h3>Voice references</h3><p>Presets store a unique name and voice settings. Uploaded profiles store id, name, gender, kind and embedding. Built-in voices come from the model list.</p><p>Voice IDs are strings checked by the application. They are not database foreign keys.</p></article>
+</div></section></div>
+<div class="layout"><section class="map" aria-label="System components"><svg id="wires" aria-hidden="true"></svg></section>
+<aside aria-live="polite"></aside></div>
+<div class="row legend">Select a component for its responsibilities and source files. Arrows show the main request and audio paths. Responses return through the same API.</div>
+<section id="detail">
+<h2>From script to saved audio</h2>
+<div class="strip"><b>Choose project &amp; voice</b> → <b>Generate</b> → <b>Poll status</b> → <b>Listen</b> → <b>Name &amp; save</b> → <b>History</b></div>
+<div class="grid">
+<article><small>01 / Request</small><h3>Validate and queue</h3><p>The browser sends <code>POST /api/generate</code> with the script, project, voice, speed, pitch and format. FastAPI checks the project and delivery tags, queues the work and returns a draft ID.</p><p>Studio blocks input during generation and polls <code>GET /api/drafts/{id}</code>. Failed jobs show an error.</p></article>
+<article><small>02 / Render</small><h3>Build the waveform</h3><p>The engine splits text at delivery tags, adjusts pace and inserts silence for pauses. Kokoro synthesizes American English. A reference voice can trigger OpenVoice conversion before delivery effects.</p><p>SoundFile writes 24 kHz mono PCM. FFmpeg runs for pitch changes or MP3 output.</p></article>
+<article><small>03 / Decision</small><h3>Keep or discard</h3><p>Listen via <code>GET /api/drafts/{id}/audio</code>. A named <code>POST /api/drafts/{id}/save</code> creates the SQLite row and copies the audio into permanent storage.</p><p>Discard deletes the draft. Unsaved previews expire 30 minutes after processing finishes or on server restart.</p></article>
+</div>
+<h2>What persists and where</h2>
+<div class="grid">
+<article><small>Browser &amp; memory</small><h3>Working state</h3><p>Tab session storage keeps form settings and text, including separate edit drafts. The Python process holds draft IDs, settings and task status. Preview audio lives in a temporary directory.</p><p>History loads six records per API page and builds a local Fuse.js index. Project ZIP downloads are assembled in the browser with fflate.</p></article>
+<article><small>SQLite · database/studio.db</small><h3>Projects and recordings</h3><p><code>projects</code> 1 → many <code>generations</code>. Each saved recording can have one <code>previous_settings</code> snapshot. Replacing audio keeps the ID and checks the edit version.</p><p><code>presets</code> hold reusable voice settings. <code>voice_profiles</code> stores imported voice data. Source reference recordings are discarded after processing.</p></article>
+<article><small>Filesystem · STUDIO_DATA</small><h3>Audio and uploads</h3><p><code>storage/audio/</code> contains saved WAV or MP3 files keyed by recording ID. <code>storage/previews/</code> caches voice samples. <code>storage/uploads/</code> holds imported scripts.</p><p>Stop Studio and back up <code>database/</code> and <code>storage/</code> together. Undo restores prior settings for a new render. It cannot recover the old waveform.</p></article>
+</div>
+<h2>Deployment and access</h2>
+<div class="grid">
+<article><small>Local Linux</small><h3>One Studio process</h3><p><code>./start.sh --local</code> builds the React app and starts Uvicorn on <code>127.0.0.1:8000</code>. FastAPI serves <code>web/dist</code> and <code>/api</code>. Vite dev proxies API calls to port 8000.</p><p>Run one instance per database. Model and voice downloads require network access until cached.</p></article>
+<article><small>Optional remote access</small><h3>ChatGPT through ngrok</h3><p><code>./start.sh</code> also starts the MCP listener on loopback port 8765. ngrok exposes that listener over HTTPS. OAuth pairing grants access across projects. The connector has no delete tools.</p><p>Requests and retrieved audio cross the tunnel. Anyone holding a generated audio link can use it for up to 15 minutes.</p></article>
+<article><small>Docker Compose</small><h3>Persistent local volume</h3><p><code>docker compose up --build</code> serves Studio on <code>127.0.0.1:8080</code>, mapped to container port 8000. One Uvicorn worker uses the <code>studio-data</code> volume at <code>/data</code>.</p><p>The container runs the dashboard and API only. Its volume is separate from the native installation’s project files.</p></article>
+</div></section>
+<footer>Voice Studio · Architecture reference · React frontend in web/ · web-old/ is archived and outside the runtime.</footer>
+</main>
+<script>
+const components = {
+ ui:['Browser','React dashboard','Studio, Projects, Voices and History','ui','M3 4h18v16H3zM3 9h18M7 6.5h1',
+ 'React Router handles navigation and previous HTML bookmarks. Studio stores a form draft per tab and sends requests to the same origin. Projects builds ZIP downloads from saved audio.','web/src/App.jsx web/src/pages/ web/src/utils/api.js','Local HTTP → FastAPI'],
+ mcp:['Local · 8765','MCP connector','OAuth, tool calls and audio links','remote','M4 5h16v5H4zM4 14h16v5H4zM7 7h1M7 16h1',
+ 'The launcher creates an ngrok tunnel to the MCP listener. The connector validates OAuth access and translates supported tools into loopback API calls. Pairing state stays outside the repository.','connector/launch.py connector/auth.py connector/server.py','Loopback HTTP → FastAPI'],
+ chat:['External','ChatGPT','Optional remote client via ngrok','remote','M4 4h16v13H9l-5 4zM8 9h8M8 13h5',
+ 'ChatGPT connects to the HTTPS /mcp endpoint. It can browse projects, import voices, generate previews and request a named save. Remote commands operate independently of the browser tab.','connector/server.py','HTTPS via ngrok → MCP connector'],
+ api:['Local · 8000','FastAPI','Routes, validation and draft lifecycle','ui','M8 5l-6 7 6 7M16 5l6 7-6 7M14 3l-4 18',
+ 'Uvicorn hosts FastAPI and the compiled frontend. Routes validate inputs, access SQLite, manage temporary drafts and serve saved audio. The worker runs inside this same process.','backend/main.py backend/routes/ backend/services/drafts.py','Queue → Speech worker · Read/write → Saved data'],
+ worker:['In process','Speech worker','One render at a time on CPU','compute','M5 5h14v14H5zM9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3',
+ 'A single-thread executor warms the Kokoro pipeline and serializes synthesis, voice samples and reference processing. Startup also requeues any pending persisted generation jobs. Temporary previews cannot resume.','backend/services/worker.py backend/services/profiles.py','Voice and script → Kokoro'],
+ engine:['In process','Kokoro 82M','Speech, pauses and delivery cues','compute','M3 9v6M7 5v14M12 2v20M17 6v12M21 10v4',
+ 'The cached American English pipeline renders chunks using a built-in voice or a supplied Kokoro pack. For reference profiles, OpenVoice V2 transforms audio from the base voice. Delivery effects apply per segment.','voice-engine/engine.py voice-engine/delivery.py voice-engine/openvoice/','Samples → Audio output'],
+ saved:['Persistent','Saved data','SQLite metadata and local files','data','M3 6a9 3 0 1 0 18 0a9 3 0 1 0-18 0M3 6v12a9 3 0 0 0 18 0V6M3 12a9 3 0 0 0 18 0',
+ 'SQLAlchemy connects to SQLite. The API joins recordings with project names and edit versions. Saved audio is returned by GET /api/audio/{id}. The database and files share a configurable root.','backend/database.py backend/routes/history.py backend/routes/projects.py','History and audio served by FastAPI'],
+ draft:['Temporary','Audio preview','Listen, download, save or discard','data','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M10 8l6 4-6 4z',
+ 'The draft service associates an opaque ID with a task and temporary file. An explicit save or replacement copies the finished file and updates the database. A timer removes unsaved previews.','backend/services/drafts.py backend/routes/generations.py','Named save via API → Saved data'],
+ output:['Local processing','Audio output','SoundFile and optional FFmpeg','compute','M4 7h16M4 17h16M9 4v6M15 14v6',
+ 'SoundFile assembles mono WAV audio. The worker uses an FFmpeg subprocess for pitch adjustment or MP3 encoding and moves completed output to the target path.','voice-engine/engine.py backend/services/worker.py','WAV or MP3 → Audio preview']
+}
+const edges=[['ui','api','/api'],['chat','mcp','ngrok'],['mcp','api','tools'],['api','worker'],['worker','engine'],['engine','output','PCM'],['output','draft'],['draft','saved'],['api','saved','read / write']]
+const flows=[
+ ['Overview','System map','', 'Two clients share the same local API. The speech worker and engine run inside the Studio backend.',[
+ 'The browser uses local HTTP. ChatGPT reaches a separate connector through ngrok.',
+ 'FastAPI validates the request and submits work to one speech worker.',
+ 'Kokoro renders the script. Studio returns a temporary preview.',
+ 'A named save writes the recording and its metadata to disk.']],
+ ['Generate & save','Create a recording','ui api worker engine output draft saved','The browser waits for a temporary preview before offering to save.',[
+ 'Choose a project and submit the script and voice settings.',
+ 'Poll the draft ID while the worker renders audio.',
+ 'Listen, download the preview or discard it.',
+ 'Enter a name to save. History reads the new entry through FastAPI.']],
+ ['Edit & undo','Replace a recording','ui api saved worker engine output draft','Editing starts from the existing recording ID.',[
+ 'History opens the saved script and settings in Studio.',
+ 'Generate and review a fresh preview. The original remains available until replacement.',
+ 'Replace checks the version and keeps one prior settings snapshot.',
+ 'Undo loads that snapshot. Generate and replace again to restore the settings.']],
+ ['Import voice','Add a voice profile','ui api worker saved','A voice pack and a reference clip take different paths.',[
+ 'Upload a Kokoro pack or a short WAV or MP3 with permission.',
+ 'The backend validates pack weights or runs reference processing on the worker.',
+ 'SQLite stores the profile. Studio discards the source recording.',
+ 'Preview and apply the new voice in the library.']],
+ ['ChatGPT','Remote generation','chat mcp api worker engine output draft saved','Only the connector is exposed through ngrok.',[
+ 'Pair the ChatGPT connection with the local OAuth consent page.',
+ 'A tool submits the script through the connector to the local API.',
+ 'Poll for completion. The connector issues a short-lived audio link.',
+ 'Request an explicit named save to keep the preview.']],
+ ['History & ZIP','Browse and export','ui api saved','Stored recordings can be retrieved without running the speech model.',[
+ 'Load paginated history through the API.',
+ 'Filter by project, voice, format, date or edit status. Search and sort locally.',
+ 'Play or download individual recordings from the audio route.',
+ 'For a project export, the browser fetches completed files and creates a ZIP.']]
+]
+const map=document.querySelector('.map'),panel=document.querySelector('aside'),nav=document.querySelector('nav'),wires=document.querySelector('#wires')
+const nodes={}
+for(const [id,[label,title,caption,type,path,description,files,next]] of Object.entries(components)){
+ const button=document.createElement('button')
+ button.className='node'
+ button.dataset.type=type
+ button.dataset.next=next
+ button.innerHTML='<span class="top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg><small>'+label+'</small></span><b>'+title+'</b><span>'+caption+'</span>'
+ button.onclick=()=>{
+   for(const [key,node] of Object.entries(nodes)){
+     node.classList.toggle('selected',key===id)
+     node.setAttribute('aria-pressed',key===id)
+   }
+   panel.innerHTML='<div class="label">'+label+'</div><h2>'+title+'</h2><p>'+description+'</p><h3 style="margin-top:20px">Source files</h3>'+files.split(' ').map(f=>'<code>'+f+'</code>').join('')+'<button>← Back to '+flows[active][0]+'</button>'
+   panel.querySelector('button').onclick=()=>show(active)
+   if(matchMedia('(max-width:760px)').matches)panel.scrollIntoView({block:'nearest'})
+ }
+ map.append(button)
+ nodes[id]=button
+}
+let active=0
+function show(i){
+ active=i
+ renderTrace(i)
+ syncLink()
+ const [,title,route,summary,steps]=flows[i]
+ const focus=route.split(' ')
+ for(const [key,node] of Object.entries(nodes)){
+   node.className='node'+(i===0?'':focus.includes(key)?' lit':' dim')
+   node.setAttribute('aria-pressed','false')
+ }
+ Array.from(nav.children).forEach((btn,k)=>btn.setAttribute('aria-pressed',i===k))
+ panel.innerHTML='<div class="label">'+(i?'Workflow 0'+i:'Architecture')+'</div><h2>'+title+'</h2><p>'+summary+'</p><ol>'+steps.map(s=>'<li>'+s+'</li>').join('')+'</ol>'
+ draw()
+}
+flows.forEach(([name],i)=>{
+ const button=document.createElement('button')
+ button.textContent=name
+ button.onclick=()=>show(i)
+ nav.append(button)
+})
+let printing=false
+function position(id){
+ if(!printing)return nodes[id]
+ // Match the fixed landscape grid when the print dialog uses the screen viewport.
+ const index=Object.keys(nodes).indexOf(id)
+ const width=(744-34-84)/3,height=(510-34-120)/3
+ return {offsetWidth:width,offsetHeight:height,offsetTop:17+Math.floor(index/3)*(height+60),offsetLeft:17+(index%3)*(width+42)}
+}
+function draw(){
+ let svg=''
+ for(const [a,b,label] of edges){
+   const s=position(a),t=position(b)
+   const hot=!printing && active && !s.classList.contains('dim') && !t.classList.contains('dim')
+   const color=hot?'#6043c3':!printing && active?'#d3d9e6':'#7c8ca8'
+   const vertical=s.offsetTop!==t.offsetTop
+   const dir=s.offsetLeft<t.offsetLeft?1:-1
+   const x=s.offsetLeft+s.offsetWidth/2,y=s.offsetTop+s.offsetHeight/2
+   const end=t.offsetLeft+t.offsetWidth/2
+   const middle=(s.offsetTop+s.offsetHeight+t.offsetTop)/2
+   let path,arrow,lx,ly
+   if(vertical){
+     const target=a==='mcp'?end+t.offsetWidth*.29:end
+     const bottom=t.offsetTop-3
+     path='M'+x+' '+(s.offsetTop+s.offsetHeight)+' V'+middle+' H'+target+' V'+bottom
+     arrow='M'+target+' '+bottom+' l-5 -8 h10z'
+     lx=a==='mcp'?(x+target)/2:x
+     ly=middle
+   }else{
+     const start=x+dir*s.offsetWidth/2,stop=end-dir*(t.offsetWidth/2+3)
+     path='M'+start+' '+y+' H'+stop
+     arrow='M'+stop+' '+y+' l'+(-dir*8)+' -5 v10z'
+     lx=(start+stop)/2
+     ly=y-13
+   }
+   svg+='<path d="'+path+'" stroke="'+color+'" stroke-width="'+(hot?2.6:1.7)+'" fill="none" stroke-linejoin="round"/><path fill="'+color+'" d="'+arrow+'"/>'
+   if(label)svg+='<text x="'+lx+'" y="'+(ly+4)+'" font-family="monospace" font-size="11" text-anchor="middle" fill="#475675" stroke="#fbfcff" stroke-width="5" paint-order="stroke">'+label+'</text>'
+ }
+ wires.innerHTML=svg
+}
+const traces=[
+ ['Startup and page loading',['Launcher','Uvicorn','Studio backend','Runtime'],[
+ [0,3,'npm run build','Vite compiles web/src into web/dist, including entry points for old HTML links and direct page reloads.'],
+ [0,1,'backend.main:app','start.sh starts Uvicorn directly in local mode. In connected mode, connector.launch supervises the same backend.'],
+ [1,2,'lifespan()','FastAPI runs database.initialize() before worker.start(). One process owns the temporary draft registry.'],
+ [2,3,'pool.submit(pipeline)','The single worker warms Kokoro and queues any persisted jobs still marked queued or running.'],
+ [1,2,'GET /projects/','For a browser page request, the root StaticFiles mount serves the compiled React entry. API routes take precedence.'],
+ [2,3,'GET /api/projects','ProjectsPage requests project counts. The route joins projects with generations and returns JSON for ProjectCard.']
+ ],'start.sh · backend/main.py · web/src/pages/ProjectsPage.jsx'],
+ ['Generate and save a preview',['StudioPage','FastAPI','Draft service','Worker / disk'],[
+ [0,1,'POST /api/generate','handleGenerate sends text, project_id and voice settings. Generation validates the payload. The route checks delivery tags and the project.'],
+ [1,2,'drafts.create(data)','Create a UUID key and a temporary file path. Store the settings, path and Future under a lock. The client receives HTTP 202 with the key as id.'],
+ [2,3,'pool.submit(render)','Resolve the profile, call speak(), apply optional pitch or MP3 conversion, then move the file to its preview path. Completion starts a 30-minute timer.'],
+ [0,1,'GET /api/drafts/{key}','Poll once per second while queued or running. A failed task returns a failed status. A ready task returns the draft ID, format and project ID.'],
+ [0,1,'GET /api/drafts/{key}/audio','ReviewRecordingDialog plays the temporary file. Discard sends DELETE /api/drafts/{key}. Expired or unknown keys return 404.'],
+ [0,1,'POST /api/drafts/{key}/save','Submit a name of 1–100 characters. drafts.ready() rejects an unfinished or failed task with 409.'],
+ [2,3,'drafts.save(key, name)','Insert a ready generation, copy audio to storage/audio/{id}.{format}, commit and discard the draft. HTTP 201 returns id, name and project_id.']
+ ],'web/src/pages/StudioPage.jsx · backend/routes/generations.py · backend/services/drafts.py'],
+ ['Versioned replacement and undo',['StudioPage','FastAPI','Draft service','SQLite / disk'],[
+ [0,1,'GET /api/generations/{job_id}','History opens Studio with the recording ID. get_job() returns the saved settings and the current version, initially zero.'],
+ [0,1,'POST /api/generate','Render proposed changes as a new temporary draft. Closing or discarding the preview leaves the saved recording untouched.'],
+ [0,1,'PUT /api/generations/{job_id}/replace/{key}','handleSaveDraft supplies the proposed name and the version read when editing began.'],
+ [1,2,'drafts.replace()','Lock the draft registry and stage a copy in the audio directory. BEGIN IMMEDIATE starts the write transaction.'],
+ [2,3,'Check version and write snapshot','A stale version or active job returns 409. Otherwise store the previous name and settings, increment the version and update the same generation ID.'],
+ [2,3,'Swap files and commit','Temporarily back up the original, install the staged file and commit. On an exception, remove the new file and restore the backup.'],
+ [0,1,'GET /api/generations/{job_id}/previous','Undo loads the single JSON snapshot. The user must generate and replace again to restore those settings. The old audio is not retained.']
+ ],'web/src/components/studio/EditingBanner.jsx · backend/services/drafts.py · backend/database.py'],
+ ['Voice profile import and playback',['VoicesPage','Voice routes','Profiles / worker','SQLite / cache'],[
+ [0,1,'POST /api/voices','VoiceUploadDialog submits multipart file, name, gender and permission. The server checks consent, file type, unique name and a 12 MiB limit.'],
+ [1,2,'Pack → profiles.pack()','For PT or BIN, validate Kokoro voice weights. Invalid data returns 422. This branch skips reference processing.'],
+ [1,2,'Recording → profiles.reference()','For WAV or MP3, the worker extracts a reference embedding with OpenVoice. The uploaded source audio is discarded.'],
+ [1,3,'INSERT voice_profiles','Both paths store a generated custom ID, name, gender, kind and binary embedding. Duplicate names return 409.'],
+ [0,1,'GET /api/voices','Refresh the library with built-in voices and profile metadata. Binary embeddings stay on the server.'],
+ [0,1,'GET /api/voices/{voice}/preview','useVoicePreview plays the sample. The route checks profile existence and submits worker.preview().'],
+ [2,3,'Read or render sample WAV','Return the cached sample when available. Otherwise synthesize the sample text and write storage/previews/{voice}.wav.']
+ ],'web/src/pages/VoicesPage.jsx · backend/routes/voices.py · backend/services/profiles.py'],
+ ['ChatGPT tool calls',['ChatGPT','ngrok / MCP','Connector tools','Studio API'],[
+ [0,1,'HTTPS /mcp','ngrok forwards traffic to the local listener on port 8765. Pairing authorizes the client through OAuth.'],
+ [1,2,'generate_speech()','The connector exposes named tools. A supplied preset can provide voice settings. Scripts are treated as data.'],
+ [2,3,'POST /api/generate','queue() submits the generation through loopback HTTP. The connector returns a draft identifier to ChatGPT.'],
+ [0,2,'generation_status(draft_id)','The authorized tool checks the draft. A ready preview receives a temporary listen URL.'],
+ [2,3,'GET /api/drafts/{key}/audio','When the audio link is opened, the connector streams the file. Anyone holding the link can retrieve it for up to 15 minutes while the draft exists.'],
+ [0,2,'save_recording(draft_id, name)','The client requests a named save explicitly. The connector does not expose deletion tools.'],
+ [2,3,'POST /api/drafts/{key}/save','The same local save route persists the recording. The draft is discarded, so the draft audio URL stops working.']
+ ],'connector/launch.py · connector/auth.py · connector/server.py · backend/routes/generations.py'],
+ ['History search and project export',['React pages','History utilities','FastAPI','SQLite / files'],[
+ [0,1,'loadAllHistory()','HistoryPage loads projects, voices and history concurrently. It validates selected voice and project filters against available options.'],
+ [1,2,'GET /api/history?page={n}','Read the first page to get total. Fetch remaining pages in batches of up to four requests and deduplicate results by recording ID.'],
+ [2,3,'SELECT with joins','Join generations to projects and left-join previous_settings. Return six recordings per page ordered by descending ID.'],
+ [0,1,'filterAndSortHistory()','After a 200 ms debounce, match numbered takes exactly or use Fuse.js. Filter and sort before paginating. Unnamed recordings sort last by name.'],
+ [0,1,'downloadProject()','ProjectsPage fetches each history page for the selected project_id. Abort if counts change or records repeat. Keep ready files only.'],
+ [1,2,'GET /api/audio/{job_id}','Fetch each completed recording. A missing file or a recording that is not ready returns 404.'],
+ [1,0,'fflate.Zip → download','The browser assembles the archive from audio responses and triggers the download. No permanent ZIP is created on the server.']
+ ],'web/src/utils/historyUtils.js · web/src/utils/download.js · backend/routes/history.py']
+]
+const low=document.querySelector('#trace')
+const levelButtons=document.querySelectorAll('.mode button')
+const intro=document.querySelector('.intro')
+const originalIntro=intro.innerHTML
+function renderTrace(i){
+ const [heading,actors,steps,files]=traces[i]
+ low.innerHTML='<h2>'+heading+'</h2><div class="lanes"><div class="actors">'+actors.map(name=>'<b>'+name+'</b>').join('')+'</div><small>Call and result · read from top to bottom</small></div>'+
+ steps.map(([from,to,call,detail],n)=>{
+   const left=12.5+25*Math.min(from,to),width=25*Math.abs(from-to)
+   return '<div class="call"><div class="track" aria-hidden="true"><i class="'+(from>to?'reverse':'')+'" style="left:'+left+'%;width:'+width+'%"></i><b style="left:'+(left+width/2)+'%">'+(n+1)+'</b></div>'+
+   '<section><small class="actorpair">'+actors[from]+' → '+actors[to]+'</small><strong><span>0'+(n+1)+'</span>'+call+'</strong><p>'+detail+'</p></section></div>'
+ }).join('')+'<p class="files">'+files+'</p>'
+}
+function setLevel(isLow){
+ document.body.classList.toggle('low',isLow)
+ levelButtons.forEach((btn,n)=>btn.setAttribute('aria-pressed',Boolean(n)===isLow))
+ document.title='Voice Studio · '+(isLow?'Low':'High')+'-level design'
+ intro.innerHTML=isLow?'<div class="eyebrow">Engineering · Low-level design</div><h1>Implementation sequences</h1><p>Follow each numbered call from its sender to its receiver. Choose a workflow to inspect the functions, endpoints and data changes.</p>':originalIntro
+ show(active)
+}
+function syncLink(){
+ const level=document.body.classList.contains('low')?'lld':'hld'
+ const hash='#'+level+'-'+active
+ if(location.hash!==hash)history.replaceState(null,'',hash)
+}
+function openLink(){
+ const match=location.hash.match(/^#(hld|lld)(?:-([0-5]))?$/)
+ active=Number(match?.[2]||0)
+ setLevel(match?.[1]==='lld')
+}
+levelButtons.forEach((btn,n)=>btn.onclick=()=>setLevel(n===1))
+window.addEventListener('hashchange',openLink)
+openLink()
+new ResizeObserver(draw).observe(map)
+document.querySelector('#print').onclick=()=>window.print()
+window.addEventListener('beforeprint',()=>{printing=true;draw()})
+window.addEventListener('afterprint',()=>{printing=false;draw()})
+</script></body></html>

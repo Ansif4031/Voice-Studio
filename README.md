@@ -1,5 +1,7 @@
 # Voice Studio
 
+[View the architecture PDF](docs/architecture.pdf) · [Download the interactive diagram](docs/architecture.html) and open it in a browser.
+
 Run `./start.sh` from the repository root, then open [Voice Studio](http://127.0.0.1:8000). Stop it with Ctrl+C. Use `PORT=8010 ./start.sh` if the port is occupied. The dashboard and REST API stay local. The launcher also starts an OAuth-protected MCP connector through ngrok by default. Use `./start.sh --local` for offline use without a tunnel. Run one instance per database.
 
 ## Connect ChatGPT
